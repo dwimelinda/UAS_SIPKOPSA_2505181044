@@ -165,7 +165,6 @@ public class Main {
             AturanPromo aturanPromo = new AturanPromo();
             KontrolPromo kontrolPromo = new KontrolPromo();
 
-            // DAO palsu: tidak menyentuh database sungguhan
             DAOPalsu daoPalsu = new DAOPalsu();
             KontrolTransaksi kontrolTransaksi = new KontrolTransaksi(daoPalsu);
 
@@ -264,47 +263,45 @@ public class Main {
         try {
             String rp = Format.rupiah(18000);
             String ang = Format.angka(1500);
-            Gambar.muatIcon("/assets/logo.png", 32, 32); // aman bernilai null bila resource belum ada
+            Gambar.muatIcon("/assets/logo.png", 32, 32);
 
-            // Inisialisasi komponen tampilan & tema biru muda tanpa menampilkan jendela
-            new Avatar("KS");
-            new FotoProduk("Sanubari");
-            new GrafikBatang(new int[]{10, 8}, new String[]{"Kopi", "Teh"});
-            new IkonProduk("KP-01");
-            new KartuProduk(new Kopi("KP-01", "Kopi Susu Sanubari", 18000.0, "Medium"));
-            new KolomBulat(10);
-            new KolomSandiBulat(10);
-            new PanelBulat();
-            new PanelGulir(new PanelBulat());
-            new PanelMenu(List.of(new Kopi("KP-01", "Kopi Susu Sanubari", 18000.0, "Medium")));
-            new PanelStok(List.of(new BahanBaku("BH-01", "Biji Kopi", 10, 2)));
-            new PanelPelanggan(new KontrolPelanggan());
-            new PanelPromo();
-            new PanelTransaksi(
-                    List.of(new Kopi("KP-01", "Kopi Susu Sanubari", 18000.0, "Medium")),
-                    List.of(new BahanBaku("BH-01", "Biji Kopi", 10, 2)),
-                    new ArrayList<>(),
-                    new KontrolTransaksi(new DAOPalsu()),
-                    null
-            );
-            new PanelLaporan(new ArrayList<>());
-            new PapanStruk();
-            new PencetakStruk();
-            new RangkaUtama("Rangka Uji");
-            new JendelaLogin();
-            new JendelaUtama();
+            Object[] komponen = {
+                new Avatar("KS"),
+                new FotoProduk("Sanubari"),
+                new GrafikBatang(new int[]{10, 8}, new String[]{"Kopi", "Teh"}),
+                new IkonProduk("KP-01"),
+                new KartuProduk(new Kopi("KP-01", "Kopi Susu Sanubari", 18000.0, "Medium")),
+                new KolomBulat(10),
+                new KolomSandiBulat(10),
+                new PanelBulat(),
+                new PanelGulir(new PanelBulat()),
+                new PanelMenu(List.of(new Kopi("KP-01", "Kopi Susu Sanubari", 18000.0, "Medium"))),
+                new PanelStok(List.of(new BahanBaku("BH-01", "Biji Kopi", 10, 2))),
+                new PanelPelanggan(new KontrolPelanggan()),
+                new PanelPromo(),
+                new PanelTransaksi(
+                        List.of(new Kopi("KP-01", "Kopi Susu Sanubari", 18000.0, "Medium")),
+                        List.of(new BahanBaku("BH-01", "Biji Kopi", 10, 2)),
+                        new ArrayList<>(),
+                        new KontrolTransaksi(new DAOPalsu()),
+                        null),
+                new PanelLaporan(new ArrayList<>()),
+                new PapanStruk(),
+                new PencetakStruk(),
+                new RangkaUtama("Rangka Uji"),
+                new JendelaLogin(),
+                new JendelaUtama()
+            };
 
-            @SuppressWarnings("unused")
-            var warna = Tema.AKSEN_BIRU;
-            @SuppressWarnings("unused")
-            var tombol = new TombolBulat("Uji");
-            @SuppressWarnings("unused")
-            var temaLatar = TemaBiruMuda.LATAR_UTAMA;
+            Object warna = Tema.AKSEN_BIRU;
+            Object tombol = new TombolBulat("Uji");
+            Object temaLatar = TemaBiruMuda.LATAR_UTAMA;
 
-            if (rp.contains("18.000") && "1.500".equals(ang)) {
+            if (rp.contains("18.000") && "1.500".equals(ang) && komponen.length == 20
+                    && warna != null && tombol != null && temaLatar != null) {
                 tandaiLulus("TC-06 Format, Gambar, Pengaturan & Komponen Tampilan Biru Muda");
             } else {
-                tandaiGagal("TC-06 Format & Komponen Tampilan", "Hasil format tidak sesuai.");
+                tandaiGagal("TC-06 Format & Komponen Tampilan", "Hasil format atau jumlah komponen tidak sesuai.");
             }
         } catch (Exception e) {
             tandaiGagal("TC-06 Format & Komponen Tampilan", e.getMessage());
