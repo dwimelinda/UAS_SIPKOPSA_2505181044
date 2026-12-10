@@ -10,28 +10,16 @@ package model;
  */
 
 public class NonKopi extends Menu {
-    private String jenisPemanis; // "Gula Aren", "Normal Sugar", "Less Sugar"
+    private String varianRasa;
 
-    public NonKopi(String idMenu, String nama, double hargaDasar, String jenisPemanis) {
-        super(idMenu, nama, hargaDasar);
-        this.jenisPemanis = jenisPemanis;
+    public NonKopi(String kode, String nama, double harga, String varianRasa) {
+        super(kode, nama, harga);
+        this.varianRasa = (varianRasa == null || varianRasa.isBlank())
+                ? "Original"
+                : varianRasa.trim();
     }
 
-    public String getJenisPemanis() {
-        return jenisPemanis;
-    }
-
-    @Override
-    public double hitungHargaJual() {
-        double total = hargaDasar;
-        if ("Gula Aren".equalsIgnoreCase(jenisPemanis)) {
-            total += 3000;
-        }
-        return total;
-    }
-
-    @Override
-    public String getInfo() {
-        return "[" + idMenu + "] " + nama + " (" + jenisPemanis + ") - Rp" + hitungHargaJual();
+    public String getVarianRasa() {
+        return varianRasa;
     }
 }

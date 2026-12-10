@@ -8,90 +8,64 @@ package model;
  *
  * @author ASUS
  */
+
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Date;
 import java.util.List;
 
 public class Transaksi {
-    public static class ItemPesanan {
-        private final Menu menu;
-        private final int qty;
-        private final double subtotal;
+    private final String kodeTransaksi;
+    private final Menu menu;
+    private final BahanBaku bahanBaku;               // bahan utama (pertama di resep)
+    private final List<PemakaianBahan> pemakaian;    // semua bahan yang terpakai
+    private final int jumlah;
+    private final double totalBayar;
 
-        public ItemPesanan(Menu menu, int qty) {
-            this.menu = menu;
-            this.qty = qty;
-            this.subtotal = menu.hitungHargaJual() * qty;
+    // Konstruktor lama (tetap dipertahankan agar kode lain tidak rusak)
+    public Transaksi(String kodeTransaksi, Menu menu, BahanBaku bahanBaku, int jumlah, double totalBayar) {
+        this(kodeTransaksi, menu, bahanBaku, jumlah, totalBayar, new ArrayList<>());
+    }
+
+    // Konstruktor baru: bahan ditentukan oleh resep
+    public Transaksi(String kodeTransaksi, Menu menu, List<PemakaianBahan> pemakaian,
+                     int jumlah, double totalBayar) {
+        this(kodeTransaksi, menu, ambilBahanUtama(pemakaian), jumlah, totalBayar,
+                new ArrayList<>(pemakaian));
+    }
+
+    private Transaksi(String kodeTransaksi, Menu menu, BahanBaku bahanBaku, int jumlah,
+                      double totalBayar, List<PemakaianBahan> pemakaian) {
+        if (kodeTransaksi == null || kodeTransaksi.isBlank()) {
+            throw new IllegalArgumentException("Kode transaksi tidak boleh kosong.");
         }
-
-        public Menu getMenu() {
-            return menu;
+        if (menu == null || bahanBaku == null) {
+            throw new IllegalArgumentException("Menu dan bahan baku wajib diisi.");
         }
-
-        public int getQty() {
-            return qty;
+        if (jumlah < 1) {
+            throw new IllegalArgumentException("Jumlah transaksi minimal 1.");
         }
-
-        public double getSubtotal() {
-            return subtotal;
+        if (totalBayar < 0) {
+            throw new IllegalArgumentException("Total bayar tidak boleh negatif.");
         }
+        this.kodeTransaksi = kodeTransaksi.trim();
+        this.menu = menu;
+        this.bahanBaku = bahanBaku;
+        this.pemakaian = pemakaian;
+        this.jumlah = jumlah;
+        this.totalBayar = totalBayar;
     }
 
-    private final String idTransaksi;
-    private final Date tanggal;
-    private double totalBayar;
-    private final List<ItemPesanan> daftarItem;
-
-    public Transaksi(String idTransaksi) {
-        this.idTransaksi = idTransaksi;
-        this.tanggal = new Date();
-        this.totalBayar = 0.0;
-        this.daftarItem = new ArrayList<>();
-    }
-
-    public String getIdTransaksi() {
-        return idTransaksi;
-    }
-
-    public Date getTanggal() {
-        return tanggal;
-    }
-
-    public List<ItemPesanan> getDaftarItem() {
-        return Collections.unmodifiableList(daftarItem);
-    }
-
-    public void tambahItemPesanan(Menu menu, int qty) {
-        if (menu != null && qty > 0) {
-            daftarItem.add(new ItemPesanan(menu, qty));
-            hitungTotal();
+    private static BahanBaku ambilBahanUtama(List<PemakaianBahan> pemakaian) {
+        if (pemakaian == null || pemakaian.isEmpty()) {
+            throw new IllegalArgumentException("Menu belum memiliki bahan/resep.");
         }
+        return pemakaian.get(0).getBahan();
     }
 
-    public double hitungTotal() {
-        double total = 0.0;
-        for (ItemPesanan item : daftarItem) {
-            total += item.getSubtotal();
-        }
-        this.totalBayar = total;
-        return this.totalBayar;
-    }
-
-    public boolean prosesTransaksi(BahanBaku bahanBaku, int pemakaianPerItem) {
-        hitungTotal();
-        int totalPemakaian = 0;
-        for (ItemPesanan item : daftarItem) {
-            totalPemakaian += item.getQty() * pemakaianPerItem;
-        }
-
-        if (bahanBaku != null && totalPemakaian > 0) {
-            return bahanBaku.kurangiStok(totalPemakaian);
-        }
-        return true;
-    }
-
-    public double getTotalBayar() {
-        return totalBayar;
-    }
+    public String getKodeTransaksi() { return kodeTransaksi; }
+    public Menu getMenu() { return menu; }
+    public BahanBaku getBahanBaku() { return bahanBaku; }
+    public List<PemakaianBahan> getPemakaian() { return Collections.unmodifiableList(pemakaian); }
+    public int getJumlah() { return jumlah; }
+    public double getTotalBayar() { return totalBayar; }
 }

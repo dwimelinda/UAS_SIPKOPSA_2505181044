@@ -9,39 +9,18 @@ package model;
  * @author ASUS
  */
 
+
 public class Kopi extends Menu {
-    private String ukuran; // "Regular" atau "Large"
-    private boolean tambahanEspresso;
+    private String tingkatSangrai;
 
-    public Kopi(String idMenu, String nama, double hargaDasar, String ukuran, boolean tambahanEspresso) {
-        super(idMenu, nama, hargaDasar);
-        this.ukuran = ukuran;
-        this.tambahanEspresso = tambahanEspresso;
+    public Kopi(String kode, String nama, double harga, String tingkatSangrai) {
+        super(kode, nama, harga);
+        this.tingkatSangrai = (tingkatSangrai == null || tingkatSangrai.isBlank())
+                ? "Medium"
+                : tingkatSangrai.trim();
     }
 
-    public String getUkuran() {
-        return ukuran;
-    }
-
-    public boolean isTambahanEspresso() {
-        return tambahanEspresso;
-    }
-
-    @Override
-    public double hitungHargaJual() {
-        double total = hargaDasar;
-        if ("Large".equalsIgnoreCase(ukuran)) {
-            total += 5000;
-        }
-        if (tambahanEspresso) {
-            total += 4000;
-        }
-        return total;
-    }
-
-    @Override
-    public String getInfo() {
-        String shotInfo = tambahanEspresso ? " + Extra Espresso" : "";
-        return "[" + idMenu + "] " + nama + " (" + ukuran + shotInfo + ") - Rp" + hitungHargaJual();
+    public String getTingkatSangrai() {
+        return tingkatSangrai;
     }
 }

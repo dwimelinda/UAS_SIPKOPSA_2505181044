@@ -8,21 +8,31 @@ package model;
  *
  * @author ASUS
  */
+
 public class BahanBaku {
-    private String idBahan;
+    private String kodeBahan;
     private String namaBahan;
     private int stok;
-    private String satuan;
+    private int batasMinimum;
 
-    public BahanBaku(String idBahan, String namaBahan, int stok, String satuan) {
-        this.idBahan = idBahan;
-        this.namaBahan = namaBahan;
+    public BahanBaku(String kodeBahan, String namaBahan, int stok, int batasMinimum) {
+        if (kodeBahan == null || kodeBahan.isBlank()) {
+            throw new IllegalArgumentException("Kode bahan baku tidak boleh kosong.");
+        }
+        if (namaBahan == null || namaBahan.isBlank()) {
+            throw new IllegalArgumentException("Nama bahan baku tidak boleh kosong.");
+        }
+        if (stok < 0 || batasMinimum < 0) {
+            throw new IllegalArgumentException("Stok dan batas minimum tidak boleh negatif.");
+        }
+        this.kodeBahan = kodeBahan.trim();
+        this.namaBahan = namaBahan.trim();
         this.stok = stok;
-        this.satuan = satuan;
+        this.batasMinimum = batasMinimum;
     }
 
-    public String getIdBahan() {
-        return idBahan;
+    public String getKodeBahan() {
+        return kodeBahan;
     }
 
     public String getNamaBahan() {
@@ -33,28 +43,35 @@ public class BahanBaku {
         return stok;
     }
 
-    public String getSatuan() {
-        return satuan;
+    public int getBatasMinimum() {
+        return batasMinimum;
     }
 
-    public void tambahStok(int jumlah) {
-        if (jumlah > 0) {
-            this.stok += jumlah;
-        }
+    public boolean isStokMenipis() {
+        return stok <= batasMinimum;
     }
 
-    public boolean kurangiStok(int jumlah) {
-        if (jumlah <= 0) {
-            return false;
+    public void tambahStok(int jumlahMasuk) {
+        if (jumlahMasuk <= 0) {
+            throw new IllegalArgumentException("Jumlah penambahan stok harus lebih dari 0.");
         }
-        if (this.stok < jumlah) {
-            return false;
-        }
-        this.stok -= jumlah;
-        return true;
+        this.stok += jumlahMasuk;
     }
 
-    public String getInfoStok() {
-        return "[" + idBahan + "] " + namaBahan + ": " + stok + " " + satuan;
+    public void kurangiStok(int jumlahDipakai) {
+        if (jumlahDipakai <= 0) {
+            throw new IllegalArgumentException("Jumlah pemakaian bahan baku harus lebih dari 0.");
+        }
+        if (jumlahDipakai > stok) {
+            throw new IllegalStateException(
+                    "Stok " + namaBahan + " tidak mencukupi (tersedia: " + stok + ", diminta: " + jumlahDipakai + ")."
+            );
+        }
+        this.stok -= jumlahDipakai;
+    }
+
+    @Override
+    public String toString() {
+        return "[" + kodeBahan + "] " + namaBahan + " (Stok: " + stok + ")";
     }
 }
