@@ -11,6 +11,7 @@ import basisdata.KoneksiDB;
 import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Scanner;
 import javax.swing.SwingUtilities;
 import kontrol.KontrolTransaksi;
@@ -20,6 +21,7 @@ import model.Menu;
 import model.NonKopi;
 import model.Transaksi;
 import tampilan.JendelaLogin;
+import util.Format;
 
 public class AplikasiSIPKOPSA {
 
@@ -28,16 +30,20 @@ public class AplikasiSIPKOPSA {
     private static final List<Transaksi> riwayatTransaksi = new ArrayList<>();
     private static final KontrolTransaksi kontrolTransaksi = new KontrolTransaksi();
 
+    /**
+     * Default: langsung membuka GUI.
+     * Mode konsol: jalankan dengan argumen "--konsol".
+     */
     public static void main(String[] args) {
-    java.util.Locale.setDefault(java.util.Locale.of("id", "ID"));
+        Locale.setDefault(Locale.of("id", "ID"));
 
-    if (args.length > 0 && args[0].equalsIgnoreCase("--konsol")) {
-        inisialisasiData();
-        jalankanKonsol();
-    } else {
-        bukaTampilanBiruMuda();
+        if (args.length > 0 && args[0].equalsIgnoreCase("--konsol")) {
+            inisialisasiData();
+            jalankanKonsol();
+        } else {
+            bukaTampilanBiruMuda();
+        }
     }
-}
 
     // ===================== MODE GUI =====================
 
@@ -77,7 +83,6 @@ public class AplikasiSIPKOPSA {
         }
     }
 
-    
     private static void inisialisasiData() {
         daftarMenu.add(new Kopi("KP-01", "Kopi Susu Sanubari", 18000.0, "Medium"));
         daftarMenu.add(new Kopi("KP-02", "V60 Manual Brew", 24000.0, "Light"));
@@ -88,15 +93,22 @@ public class AplikasiSIPKOPSA {
             List<BahanBaku> dariDB = kontrolTransaksi.getBahanDAO().ambilSemua();
             if (!dariDB.isEmpty()) {
                 daftarBahan.addAll(dariDB);
-                return;
             }
         } catch (RuntimeException ignored) {
             // Fallback ke data awal lokal jika MySQL belum aktif
         }
 
-        daftarBahan.add(new BahanBaku("BH-01", "Biji Kopi Arabika", 15, 3));
-        daftarBahan.add(new BahanBaku("BH-02", "Susu Cair", 12, 3));
-        daftarBahan.add(new BahanBaku("BH-03", "Gula Aren", 10, 2));
+        if (daftarBahan.isEmpty()) {
+            daftarBahan.add(new BahanBaku("BH-01", "Biji Kopi Arabika", 15, 3));
+            daftarBahan.add(new BahanBaku("BH-02", "Susu Cair", 12, 3));
+            daftarBahan.add(new BahanBaku("BH-03", "Gula Aren", 10, 2));
+        }
+
+        try {
+            riwayatTransaksi.addAll(kontrolTransaksi.getTransaksiDAO().semua());
+        } catch (RuntimeException ignored) {
+            // Riwayat kosong jika database tidak dapat dibaca
+        }
     }
 
     private static void tampilkanHeaderDanKoneksi() {
@@ -132,8 +144,8 @@ public class AplikasiSIPKOPSA {
             } else if (m instanceof NonKopi nonKopi) {
                 info = " | Varian: " + nonKopi.getVarianRasa();
             }
-            System.out.printf("%d. [%s] %s - Rp%.0f%s%n",
-                    (i + 1), m.getKode(), m.getNama(), m.getHarga(), info);
+            System.out.printf("%d. [%s] %s - %s%s%n",
+                    (i + 1), m.getKode(), m.getNama(), Format.rupiah(m.getHarga()), info);
         }
     }
 
@@ -147,20 +159,13 @@ public class AplikasiSIPKOPSA {
         }
     }
 
+    /** Mode konsol memakai alur resep: bahan ditentukan otomatis oleh menu. */
     private static void buatTransaksiPenjualan(Scanner scanner) {
         tampilkanDaftarMenu();
         System.out.print("Pilih nomor menu: ");
         int idxMenu = bacaAngka(scanner) - 1;
         if (idxMenu < 0 || idxMenu >= daftarMenu.size()) {
             System.out.println("Nomor menu tidak valid.");
-            return;
-        }
-
-        tampilkanStokBahanBaku();
-        System.out.print("Pilih nomor bahan baku: ");
-        int idxBahan = bacaAngka(scanner) - 1;
-        if (idxBahan < 0 || idxBahan >= daftarBahan.size()) {
-            System.out.println("Nomor bahan baku tidak valid.");
             return;
         }
 
@@ -171,19 +176,22 @@ public class AplikasiSIPKOPSA {
         boolean member = scanner.nextLine().trim().equalsIgnoreCase("y");
 
         Menu menuDipilih = daftarMenu.get(idxMenu);
-        BahanBaku bahanDipilih = daftarBahan.get(idxBahan);
 
         try {
             String kodeTrx = kontrolTransaksi.buatKodeBaru();
-            Transaksi trx = kontrolTransaksi.prosesPesanan(
-                    kodeTrx, menuDipilih, bahanDipilih, jumlah, member);
+            Transaksi trx = kontrolTransaksi.prosesPesanan(kodeTrx, menuDipilih, jumlah, member);
             riwayatTransaksi.add(trx);
 
             System.out.println("\nTransaksi berhasil!");
             System.out.println("Kode Transaksi : " + trx.getKodeTransaksi());
             System.out.println("Menu           : " + trx.getMenu().getNama() + " (x" + trx.getJumlah() + ")");
-            System.out.println("Total Bayar    : Rp" + String.format("%.0f", trx.getTotalBayar()));
-            System.out.println("Sisa Stok " + bahanDipilih.getNamaBahan() + " : " + bahanDipilih.getStok());
+            System.out.println("Total Bayar    : " + Format.rupiah(trx.getTotalBayar()));
+            System.out.println("Sisa stok bahan terpakai:");
+            for (var p : trx.getPemakaian()) {
+                System.out.println(" - " + p.getBahan().getNamaBahan()
+                        + " x" + p.getJumlah()
+                        + " (sisa: " + p.getBahan().getStok() + ")");
+            }
         } catch (RuntimeException e) {
             System.out.println("\nTransaksi gagal: " + e.getMessage());
         }
@@ -197,16 +205,14 @@ public class AplikasiSIPKOPSA {
         }
         double totalPendapatan = 0;
         for (Transaksi trx : riwayatTransaksi) {
-            System.out.printf("- %s | %s x%d | Total: Rp%.0f | Sisa %s: %d%n",
+            System.out.printf("- %s | %s x%d | Total: %s%n",
                     trx.getKodeTransaksi(),
                     trx.getMenu().getNama(),
                     trx.getJumlah(),
-                    trx.getTotalBayar(),
-                    trx.getBahanBaku().getNamaBahan(),
-                    trx.getBahanBaku().getStok());
+                    Format.rupiah(trx.getTotalBayar()));
             totalPendapatan += trx.getTotalBayar();
         }
-        System.out.println("Total Pendapatan: Rp" + String.format("%.0f", totalPendapatan));
+        System.out.println("Total Pendapatan: " + Format.rupiah(totalPendapatan));
     }
 
     private static int bacaAngka(Scanner scanner) {
